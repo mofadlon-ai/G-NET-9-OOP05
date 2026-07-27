@@ -1,0 +1,133 @@
+using System;
+using System.Collections.Generic;
+
+#region Interfaces
+interface IPrintable { void Print(); }
+interface IBookable { bool Book(); bool Cancel(); }
+#endregion
+
+#region Ticket
+abstract class Ticket : IPrintable, IBookable, ICloneable
+{
+    static int id = 1;
+    public int ID = id++;
+    public string Movie;
+    public double Price;
+    public bool Booked;
+
+    public Ticket(string m, double p) { Movie = m; Price = p; }
+
+    public virtual double Tax() => Price * 1.14;
+    public bool Book() { if (Booked) return false; Booked = true; return true; }
+    public bool Cancel() { if (!Booked) return false; Booked = false; return true; }
+
+    public abstract void Print();
+    public abstract object Clone();
+}
+#endregion
+
+#region StandardTicket
+class StandardTicket : Ticket
+{
+    public string Seat;
+    public StandardTicket(string m, double p, string s) : base(m, p) { Seat = s; }
+
+    public override void Print() =>
+        Console.WriteLine($"#{ID} {Movie} Standard Seat:{Seat} Price:{Price} Tax:{Tax()} Booked:{Booked}");
+
+    public override object Clone() => new StandardTicket(Movie, Price, Seat);
+}
+#endregion
+
+#region VIPTicket
+class VIPTicket : Ticket
+{
+    public bool Lounge;
+    public double Fee;
+
+    public VIPTicket(string m, double p, bool l, double f) : base(m, p)
+    { Lounge = l; Fee = f; }
+
+    public override double Tax() => (Price + Fee) * 1.14;
+
+    public override void Print() =>
+        Console.WriteLine($"#{ID} {Movie} VIP Lounge:{Lounge} Fee:{Fee} Price:{Price} Tax:{Tax()} Booked:{Booked}");
+
+    public override object Clone() => new VIPTicket(Movie, Price, Lounge, Fee);
+}
+#endregion
+
+#region IMAXTicket
+class IMAXTicket : Ticket
+{
+    public bool D3;
+    public IMAXTicket(string m, double p, bool d) : base(m, p) { D3 = d; }
+
+    public override void Print() =>
+        Console.WriteLine($"#{ID} {Movie} IMAX 3D:{D3} Price:{Price} Tax:{Tax()} Booked:{Booked}");
+
+    public override object Clone() => new IMAXTicket(Movie, Price, D3);
+}
+#endregion
+
+#region Cinema
+class Cinema
+{
+    List<Ticket> tickets = new();
+
+    public void Add(Ticket t) => tickets.Add(t);
+
+    public void PrintAll()
+    {
+        foreach (var t in tickets)
+            t.Print();
+    }
+}
+#endregion
+
+#region BookingHelper
+class BookingHelper
+{
+    public static void PrintAll(IPrintable[] arr)
+    {
+        foreach (var x in arr)
+            x.Print();
+    }
+}
+#endregion
+
+#region Program
+class Program
+{
+    static void Main()
+    {
+        Cinema c = new();
+
+        var s = new StandardTicket("Inception", 80, "A5");
+        var v = new VIPTicket("Avengers", 200, true, 50);
+        var i = new IMAXTicket("Dune", 130, true);
+
+        s.Book(); v.Book(); i.Book();
+
+        c.Add(s); c.Add(v); c.Add(i);
+
+        Console.WriteLine("=== Cinema Opened ===");
+        c.PrintAll();
+
+        Console.WriteLine("\n--- Clone ---");
+        var copy = (VIPTicket)v.Clone();
+        copy.Movie = "Interstellar";
+        v.Print();
+        copy.Print();
+
+        Console.WriteLine("\n--- Cancel ---");
+        s.Cancel();
+        s.Print();
+
+        Console.WriteLine("\n--- BookingHelper ---");
+        BookingHelper.PrintAll(new IPrintable[] { s, v, i });
+
+        Console.WriteLine("=== Cinema Closed ===");
+    }
+}
+#endregion
